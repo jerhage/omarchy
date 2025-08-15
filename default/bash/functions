@@ -1,7 +1,18 @@
-# Compression
-compress() { tar -czf "${1%/}.tar.gz" "${1%/}"; }
-alias decompress="tar -xzf"
+# Compression with progress bar
+compress() { 
+    local dir="${1%/}"
+    local size
+    size=$(du -sb "$dir" | awk '{print $1}')
 
+    tar -cf - "$dir" | pv -s "$size" | zstd -T0 - > "${dir}.tar.zst"
+}
+decompress() {
+    local archive="$1"
+    local size
+    size=$(stat -c%s "$archive")
+
+    pv -s "$size" "$archive" | zstd -d - | tar -xf -
+}
 # Write iso file to sd card
 iso2sd() {
   if [ $# -ne 2 ]; then
